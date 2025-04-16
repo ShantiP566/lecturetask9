@@ -1,0 +1,18 @@
+# Because JLink provides binaries for the final container, Linux flavors and Java versions in both stages must match
+## Stage 1: Maven build produces the application executable jar and custom JRE
+FROM openjdk:17-jdk-alpine3.14 AS jlinker
+# Copy local source
+WORKDIR /lecturetask9
+COPY . /lecturetask9
+RUN mv src/main/java/module-info.java.disabled src/main/java/module-info.java
+RUN mv src/main/resources/logback.xml.disabled src/main/java/logback.xml
+# Build jar and use JLink to create new distilled JRE
+RUN apk --no-cache add binutils
+# Assuming you have a Maven profile or plugin configured for JLink
+RUN ./mvnw clean package jlink:jlink
+
+## Stage 2: Final image populated with custom JRE and application executable jar
+FROM alpine:3.16.0
+# Adjust the path according to where Maven generates the JLink image
+COPY --from=jlinker /lecturetask9/target/jlink-image /app
+CMD ["/app/bin/lecturetask9"]

@@ -1,0 +1,13 @@
+## Stage 1: Maven build produces the application executable jar
+FROM maven:3.8-openjdk-17 as builder
+WORKDIR /lecturetask9
+COPY . .
+RUN mvn clean package
+
+## Stage 2: Final image with JRE and application executable jar
+FROM eclipse-temurin:17-jre-alpine
+# Copy JAR into container image
+COPY --from=builder /lecturetask9/target/lecturetask9-0.0.1-SNAPSHOT.jar lecturetask9.jar
+
+# Run application using executable jar application
+CMD ["java", "-jar", "lecturetask9.jar"]
